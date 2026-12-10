@@ -36,7 +36,7 @@ class Order {
     if (orders.length === 0) return null;
 
     const [items] = await db.query(
-      `SELECT oi.*, pr.product_name, pr.image_url
+      `SELECT oi.*, COALESCE(pr.product_name, oi.product_name) AS product_name, pr.image_url
        FROM order_items oi
        LEFT JOIN products pr ON oi.product_id = pr.product_id
        WHERE oi.order_id = ?`,
@@ -82,12 +82,15 @@ class Order {
         }
 
         const unitPrice = Number(product.price);
-        totalAmount += unitPrice * Number(item.quantity);
+        const itemSubtotal = unitPrice * Number(item.quantity);
+        totalAmount += itemSubtotal;
+
         validatedItems.push({
           product_id: product.product_id,
           product_name: product.product_name,
           quantity: Number(item.quantity),
           unit_price: unitPrice,
+          subtotal: itemSubtotal.toFixed(2),
           new_stock: product.stock_quantity - Number(item.quantity)
         });
       }
@@ -111,8 +114,8 @@ class Order {
 
       for (const vItem of validatedItems) {
         await conn.query(
-          'INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price) VALUES (?, ?, ?, ?, ?)',
-          [orderId, vItem.product_id, vItem.product_name, vItem.quantity, vItem.unit_price]
+          'INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, subtotal) VALUES (?, ?, ?, ?, ?, ?)',
+          [orderId, vItem.product_id, vItem.product_name, vItem.quantity, vItem.unit_price, vItem.subtotal]
         );
         const nextStatus = vItem.new_stock > 0 ? 'active' : 'out_of_stock';
         await conn.query(
