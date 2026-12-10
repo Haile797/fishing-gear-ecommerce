@@ -85,6 +85,7 @@ class Order {
         totalAmount += unitPrice * Number(item.quantity);
         validatedItems.push({
           product_id: product.product_id,
+          product_name: product.product_name,
           quantity: Number(item.quantity),
           unit_price: unitPrice,
           new_stock: product.stock_quantity - Number(item.quantity)
@@ -110,8 +111,8 @@ class Order {
 
       for (const vItem of validatedItems) {
         await conn.query(
-          'INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?)',
-          [orderId, vItem.product_id, vItem.quantity, vItem.unit_price]
+          'INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price) VALUES (?, ?, ?, ?, ?)',
+          [orderId, vItem.product_id, vItem.product_name, vItem.quantity, vItem.unit_price]
         );
         const nextStatus = vItem.new_stock > 0 ? 'active' : 'out_of_stock';
         await conn.query(
