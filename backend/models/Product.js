@@ -1,15 +1,15 @@
 const db = require('../config/db');
 
 class Product {
-  static async findAll({ category_id, search, sort }) {
+static async findAll({ category_id, search, sort }) {
     let query = `
-      SELECT p.*, c.category_name,
+      SELECT p.*, ANY_VALUE(c.category_name) AS category_name,
              COALESCE(AVG(r.rating), 0) AS avg_rating,
              COUNT(DISTINCT r.review_id) AS review_count
       FROM products p
       LEFT JOIN categories c ON p.category_id = c.category_id
       LEFT JOIN reviews r ON p.product_id = r.product_id
-      WHERE p.status != 'inactive'
+      WHERE COALESCE(p.status, 'active') != 'inactive'
     `;
     const params = [];
 
@@ -23,7 +23,7 @@ class Product {
       params.push(`%${search}%`, `%${search}%`);
     }
 
-    query += ' GROUP BY p.product_id';
+    query += ' GROUP BY p.product_id, c.category_name';
 
     if (sort === 'price_asc') query += ' ORDER BY p.price ASC';
     else if (sort === 'price_desc') query += ' ORDER BY p.price DESC';
