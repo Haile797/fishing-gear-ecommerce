@@ -13,10 +13,6 @@ const pool = mysql.createPool({
   queueLimit: 0,
   ssl: process.env.DB_SSL === 'true' ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined
 });
-pool.on('connection', (connection) => {
-  connection.query(
-    "SET SESSION sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''))"
-  );
-});
+
 
 module.exports = pool;
