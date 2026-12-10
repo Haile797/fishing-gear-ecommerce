@@ -44,7 +44,7 @@ class Order {
     );
 
     const [history] = await db.query(
-      'SELECT * FROM order_status_history WHERE order_id = ? ORDER BY changed_at ASC',
+      'SELECT *, new_status AS status FROM order_status_history WHERE order_id = ? ORDER BY changed_at ASC',
       [orderId]
     );
 
@@ -131,8 +131,8 @@ class Order {
       );
 
       await conn.query(
-        'INSERT INTO order_status_history (order_id, status, note) VALUES (?, ?, ?)',
-        [orderId, 'pending', 'Order placed by customer']
+        'INSERT INTO order_status_history (order_id, changed_by, old_status, new_status, note) VALUES (?, ?, ?, ?, ?)',
+        [orderId, user_id, null, 'pending', 'Order placed by customer']
       );
 
       // Dọn giỏ hàng của user sau khi đặt đơn thành công
@@ -156,19 +156,26 @@ class Order {
     try {
       await conn.beginTransaction();
 
+      const [existing] = await conn.query(
+        'SELECT order_status FROM orders WHERE order_id = ? FOR UPDATE',
+        [orderId]
+      );
+
+      if (existing.length === 0) {
+        await conn.rollback();
+        return 0;
+      }
+
+      const oldStatus = existing[0].order_status;
+
       const [result] = await conn.query(
         'UPDATE orders SET order_status = ? WHERE order_id = ?',
         [orderStatus, orderId]
       );
 
-      if (result.affectedRows === 0) {
-        await conn.rollback();
-        return 0;
-      }
-
       await conn.query(
-        'INSERT INTO order_status_history (order_id, status, note) VALUES (?, ?, ?)',
-        [orderId, orderStatus, `Status updated to ${orderStatus} by administrator`]
+        'INSERT INTO order_status_history (order_id, old_status, new_status, note) VALUES (?, ?, ?, ?)',
+        [orderId, oldStatus, orderStatus, `Status updated to ${orderStatus} by administrator`]
       );
 
       if (orderStatus === 'delivered') {
