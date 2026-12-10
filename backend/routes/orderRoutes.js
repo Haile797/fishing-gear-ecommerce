@@ -12,5 +12,5 @@ router.put('/:id/status', verifyToken, isAdmin, orderController.updateOrderStatu
 router.get('/', verifyToken, orderController.getMyOrders);
 router.get('/:id', verifyToken, orderController.getOrderById);
 router.post('/', verifyToken, orderController.createOrder);
-
+router.post('/checkout', verifyToken, orderController.createOrder);
 module.exports = router;
