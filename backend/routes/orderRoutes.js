@@ -10,6 +10,7 @@ router.put('/:id/status', verifyToken, isAdmin, orderController.updateOrderStatu
 
 // Customer đặt đơn & xem lịch sử đơn cá nhân
 router.get('/', verifyToken, orderController.getMyOrders);
+router.get('/my-orders', verifyToken, orderController.getMyOrders); // <-- Thêm dòng này TRƯỚC /:id
 router.get('/:id', verifyToken, orderController.getOrderById);
 router.post('/', verifyToken, orderController.createOrder);
 router.post('/checkout', verifyToken, orderController.createOrder);
